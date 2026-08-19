@@ -49,6 +49,7 @@ export function SidebarRoot({
   t,
   renderSlot,
 }: SidebarRootComponentProps) {
+  const productName = desktopProductName()
   // Wide content stays mounted while the collapse animates (fading via
   // .collapsed .wide), unmounts at settle, and remounts right away on expand.
   const [settled, setSettled] = useState(collapsed)
@@ -137,7 +138,7 @@ export function SidebarRoot({
             aria-label={t('session.new.label')}
             onClick={() => { startSession() }}
           >
-            <BrandWordmark />
+            {productName === 'Norma Harness' ? <DesktopWordmark /> : <BrandWordmark />}
           </button>
         )}
         {/* Rail resting state is the whale mark; hovering swaps in the panel
@@ -149,7 +150,9 @@ export function SidebarRoot({
             aria-label={collapsed ? t('toggle.open') : t('toggle.collapse')}
             onClick={() => { toggleSidebar() }}
           >
-            {!wide && <FishLogo className={css.railFish} size={24} />}
+            {!wide && (productName === 'Norma Harness'
+              ? <span className={css.railNorma} aria-hidden="true">N</span>
+              : <FishLogo className={css.railFish} size={24} />)}
             {/* Rail icons render at 18 (figma rail spec); expanded keeps the glyph-native sizes. */}
             <IconPanelLeftOutline16 className={css.panelIcon} size={wide ? 16 : 18} />
           </button>
@@ -188,5 +191,24 @@ export function SidebarRoot({
         </div>
       </div>
     </div>
+  )
+}
+
+function desktopProductName(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  if (document.documentElement.dataset.dshHost === 'norma') return 'Norma Harness'
+  const bridge = Reflect.get(window, 'dshDesktop')
+  if (typeof bridge !== 'object' || bridge === null || !('productName' in bridge)) return undefined
+  const productName = Reflect.get(bridge, 'productName')
+  return typeof productName === 'string' && productName.trim() !== '' ? productName : undefined
+}
+
+function DesktopWordmark() {
+  return (
+    <span className={css.desktopWordmark}>
+      <span className={css.desktopMark}>N</span>
+      <span className={css.desktopName}>Norma</span>
+      <span className={css.desktopBadge}>HARNESS</span>
+    </span>
   )
 }

@@ -6,6 +6,8 @@ import { DocumentTitle } from '../src/DocumentTitle.tsx'
 afterEach(() => {
   cleanup()
   document.title = ''
+  delete document.documentElement.dataset.dshHost
+  Reflect.deleteProperty(window, 'dshDesktop')
 })
 
 describe('DocumentTitle', () => {
@@ -24,5 +26,14 @@ describe('DocumentTitle', () => {
     expect(document.title).toBe('DeepSeek Harness')
     mounted.unmount()
     expect(document.title).toBe('DeepSeek Harness')
+  })
+
+  it('uses the Desktop host product name as the title suffix', () => {
+    document.documentElement.dataset.dshHost = 'norma'
+    document.title = 'DeepSeek Harness'
+    const mounted = render(<DocumentTitle title="Desktop session" />)
+    expect(document.title).toBe('Desktop session — Norma Harness')
+    mounted.unmount()
+    expect(document.title).toBe('Norma Harness')
   })
 })

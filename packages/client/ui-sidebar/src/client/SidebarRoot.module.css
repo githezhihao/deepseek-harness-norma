@@ -124,6 +124,48 @@
   cursor: pointer;
 }
 
+.desktopWordmark {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.desktopMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.desktopName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktopBadge {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
 .iconButton {
   flex: none;
   display: inline-flex;
@@ -160,6 +202,24 @@
 }
 
 .collapsed .toggle:hover .railFish {
+  display: none;
+}
+
+.railNorma {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.collapsed .toggle:hover .railNorma {
   display: none;
 }
 

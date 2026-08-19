@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Norma Harness Desktop Spec</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+    body { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; color: CanvasText; background: Canvas; }
+    h1, h2 { line-height: 1.2; } h1 { font-size: 2.2rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid GrayText; padding-bottom: .3rem; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } pre { padding: 16px; overflow: auto; background: color-mix(in srgb, CanvasText 8%, Canvas); border-radius: 8px; }
+    li { margin: .35rem 0; } .note { border-left: 4px solid #f59e0b; padding: 8px 16px; background: color-mix(in srgb, #f59e0b 12%, Canvas); }
+  </style>
+</head>
+<body>
+  <h1>Norma Harness macOS Desktop App</h1>
+  <p>Electron macOS Apple Silicon 开发版，复用现有 Harness Web client，并由 Electron 管理本机 <code>dsh web</code> sidecar。TUI 保持独立入口。</p>
+  <h2>工程契约</h2>
+  <ul><li>源码位于 <code>apps/desktop</code>，共享 workspace、<code>~/.dsh</code>、Token Hub、AI Mirror 与 JSONL 会话。</li><li>sidecar 只绑定 <code>127.0.0.1</code>，Renderer 仅通过白名单 IPC 使用原生能力。</li><li>首版默认完全放开权限，但设置中显示风险并保留切换入口。</li></ul>
+  <h2>架构</h2>
+  <pre>Electron Main → BrowserWindow + IPC + sidecar lifecycle
+Electron Renderer → existing Harness Web client / desktop layout
+dsh web sidecar → Agent, Session, Tools, Models, Skills, MCP</pre>
+  <h2>阶段</h2>
+  <ol><li>规格与基线。</li><li>Electron 壳与 sidecar 生命周期。</li><li>复用 Web client。</li><li>三栏高级 IDE 布局。</li><li>模型、配置与权限体验。</li><li>文件选择、Finder、通知、快捷键和窗口状态。</li><li>测试、Apple Silicon 开发包和本机验收。</li></ol>
+  <h2>不做事项</h2>
+  <p>首版不扩展 stdio SDK，不做内置终端、跨平台、SwiftUI 重写、公证、自动更新、云同步或公网监听。</p>
+  <h2>测试策略</h2>
+  <p>覆盖 sidecar 状态机、端口冲突、启动失败、退出清理、IPC 白名单、会话恢复、模型切换、权限审批和 1440×900/1280×800 视觉回归；按改动范围运行 typecheck、lint、构建及现有 Web E2E。</p>
+  <p class="note">API key 不写入仓库、URL 或普通日志；sidecar 日志必须脱敏。</p>
+</body>
+</html>

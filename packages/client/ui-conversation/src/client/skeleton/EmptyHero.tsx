@@ -113,13 +113,16 @@ export interface HeroShellProps {
  * @returns the centered hero element tree.
  */
 export function HeroShell({ t, children }: HeroShellProps) {
+  const normaHost = document.documentElement.dataset.dshHost === 'norma'
   return (
     <div className={css.root}>
       <div className={css.stack}>
         <div className={css.headline}>
           {/* figma 34:10412: fish 34×25 leading the headline, gap 10. */}
           <span className={css.fishHitbox}>
-            <FishLogo size={34} className={css.fish} />
+            {normaHost
+              ? <span className={css.normaMark} data-norma-hero-mark aria-hidden="true">N</span>
+              : <FishLogo size={34} className={css.fish} />}
           </span>
           <span className={css.headlineText}>{t('hero.headline')}</span>
           <span className={css.previewBadge}>{t('hero.preview')}</span>

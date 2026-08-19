@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepSeek Harness 源码解析指南</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --bg-soft: #0f1626;
+    --panel: #111a2e;
+    --panel-2: #0d1526;
+    --border: #1e2a44;
+    --border-soft: #18233a;
+    --text: #e2e8f0;
+    --muted: #93a5c0;
+    --faint: #64748b;
+    --accent: #4d6bfe;
+    --accent-soft: rgba(77, 107, 254, .14);
+    --accent-2: #7c9aff;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --cyan: #22d3ee;
+    --purple: #a78bfa;
+    --mono: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 15.5px;
+  }
+
+  /* ---------- 布局 ---------- */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 272px;
+    background: var(--bg-soft);
+    border-right: 1px solid var(--border);
+    padding: 28px 16px;
+    overflow-y: auto;
+    z-index: 10;
+  }
+  .sidebar h1 {
+    font-size: 15px; color: var(--text);
+    padding: 0 10px 8px;
+    letter-spacing: .5px;
+  }
+  .sidebar h1 .dot { color: var(--accent-2); }
+  .sidebar .sub {
+    font-size: 12px; color: var(--faint);
+    padding: 0 10px 18px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 14px;
+  }
+  .nav a {
+    display: block; padding: 7px 10px; margin: 1px 0;
+    color: var(--muted); text-decoration: none;
+    font-size: 13.5px; border-radius: 6px;
+    border-left: 2px solid transparent;
+    transition: all .15s;
+  }
+  .nav a:hover { color: var(--text); background: rgba(255,255,255,.04); }
+  .nav a.active {
+    color: var(--accent-2);
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+  }
+  .nav .group {
+    margin-top: 14px; margin-bottom: 4px;
+    font-size: 11px; letter-spacing: 1px;
+    color: var(--faint); padding: 0 10px; text-transform: uppercase;
+  }
+
+  .main {
+    margin-left: 272px;
+    flex: 1;
+    max-width: 1060px;
+    padding: 48px 56px 120px;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 48px; }
+  .hero .tag {
+    display: inline-block; font-size: 12px;
+    color: var(--accent-2); background: var(--accent-soft);
+    border: 1px solid rgba(77,107,254,.35);
+    padding: 3px 12px; border-radius: 999px; margin-bottom: 18px;
+    font-family: var(--mono);
+  }
+  .hero h2 { font-size: 34px; font-weight: 700; line-height: 1.3; margin-bottom: 14px; }
+  .hero h2 .grad {
+    background: linear-gradient(90deg, #7c9aff, #22d3ee);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { color: var(--muted); max-width: 760px; font-size: 16px; }
+  .hero .stats { display: flex; gap: 28px; margin-top: 26px; flex-wrap: wrap; }
+  .hero .stat b { font-size: 22px; color: var(--accent-2); font-family: var(--mono); display: block; }
+  .hero .stat span { font-size: 12.5px; color: var(--faint); }
+
+  /* ---------- Section ---------- */
+  section { margin-bottom: 64px; scroll-margin-top: 40px; }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+  .sec-num {
+    font-family: var(--mono); font-size: 13px; color: var(--accent-2);
+    background: var(--accent-soft); border: 1px solid rgba(77,107,254,.3);
+    padding: 2px 10px; border-radius: 6px; flex-shrink: 0;
+  }
+  .sec-head h3 { font-size: 24px; font-weight: 700; }
+  .sec-desc { color: var(--muted); margin-bottom: 26px; font-size: 15px; }
+
+  h4 { font-size: 17.5px; margin: 34px 0 10px; color: var(--text); }
+  h4 .pin { color: var(--accent-2); font-family: var(--mono); font-size: 14px; margin-right: 8px; }
+  p { margin-bottom: 12px; }
+  strong { color: #f1f5f9; font-weight: 600; }
+  em { color: var(--cyan); font-style: normal; font-family: var(--mono); font-size: .92em; }
+  .hl { color: var(--accent-2); }
+  .hl-g { color: var(--green); }
+  .hl-a { color: var(--amber); }
+
+  /* ---------- 卡片 ---------- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 18px 0; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .card .c-title { font-weight: 600; font-size: 14.5px; margin-bottom: 6px; }
+  .card .c-title code { color: var(--accent-2); background: none; }
+  .card p { font-size: 13.5px; color: var(--muted); margin: 0; }
+
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin: 20px 0;
+    font-size: 14.5px;
+  }
+  .callout.warn { border-left-color: var(--amber); background: rgba(251,191,36,.08); }
+  .callout.good { border-left-color: var(--green); background: rgba(52,211,153,.08); }
+  .callout .c-label {
+    display: inline-block; font-size: 11.5px; font-family: var(--mono);
+    letter-spacing: 1px; margin-bottom: 4px;
+  }
+  .callout.good .c-label { color: var(--green); }
+  .callout.warn .c-label { color: var(--amber); }
+  .callout:not(.warn):not(.good) .c-label { color: var(--accent-2); }
+
+  /* ---------- 表格 ---------- */
+  table {
+    width: 100%; border-collapse: collapse; margin: 18px 0;
+    font-size: 13.8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  thead th {
+    text-align: left; padding: 10px 14px;
+    background: var(--panel); color: var(--muted);
+    font-size: 12.5px; letter-spacing: .5px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,.02); }
+  td code, th code {
+    font-family: var(--mono); font-size: .9em;
+    color: var(--accent-2);
+  }
+  td .badge {
+    display: inline-block; font-size: 11px; padding: 1px 8px;
+    border-radius: 999px; font-family: var(--mono); margin-right: 4px;
+  }
+  .badge.e { background: rgba(52,211,153,.12); color: var(--green); border: 1px solid rgba(52,211,153,.3); }
+  .badge.w { background: rgba(124,154,255,.12); color: var(--accent-2); border: 1px solid rgba(124,154,255,.3); }
+  .badge.p { background: rgba(34,211,238,.1); color: var(--cyan); border: 1px solid rgba(34,211,238,.3); }
+  .badge.s { background: rgba(251,191,36,.1); color: var(--amber); border: 1px solid rgba(251,191,36,.3); }
+
+  /* ---------- 代码块 ---------- */
+  .codeblock {
+    background: #070b16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .codeblock .cb-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px;
+    background: #0c1424;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .codeblock .cb-head span {
+    font-family: var(--mono); font-size: 12px; color: var(--faint);
+  }
+  .codeblock .cb-head .file { color: var(--cyan); }
+  .codeblock pre {
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--mono); font-size: 13px; line-height: 1.7;
+    color: #d6e2f5;
+  }
+  .codeblock pre .c  { color: #4b5a75; }   /* 注释 */
+  .codeblock pre .k  { color: #c792ea; }   /* 关键字 */
+  .codeblock pre .s  { color: #9ece6a; }   /* 字符串 */
+  .codeblock pre .t  { color: #7dcfff; }   /* 类型 */
+  .codeblock pre .f  { color: #ffcb6b; }   /* 函数 */
+  .codeblock pre .p  { color: #f78c6c; }   /* 属性/数字 */
+  code.inline {
+    font-family: var(--mono); font-size: .88em;
+    background: var(--panel-2); color: var(--accent-2);
+    padding: 1.5px 7px; border-radius: 5px;
+    border: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+
+  /* ---------- 时序图 ---------- */
+  .flow { margin: 22px 0; }
+  .flow-row { display: flex; align-items: center; gap: 0; padding: 0; }
+  .flow-node {
+    flex-shrink: 0;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: var(--mono); font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .flow-node.ev   { background: rgba(52,211,153,.09);  border-color: rgba(52,211,153,.35);  color: var(--green); }
+  .flow-node.wf   { background: rgba(124,154,255,.1);  border-color: rgba(124,154,255,.35); color: var(--accent-2); }
+  .flow-node.llm  { background: rgba(34,211,238,.08);  border-color: rgba(34,211,238,.3);   color: var(--cyan); }
+  .flow-node.tool { background: rgba(251,191,36,.08);  border-color: rgba(251,191,36,.3);   color: var(--amber); }
+  .flow-node.dur  { background: rgba(167,139,250,.1);  border-color: rgba(167,139,250,.35); color: var(--purple); }
+  .flow-arrow {
+    flex: 1; min-width: 40px; height: 1.5px;
+    background: var(--border);
+    position: relative; margin: 0 6px;
+  }
+  .flow-arrow::after {
+    content: ""; position: absolute; right: -1px; top: -3.5px;
+    border-left: 7px solid var(--faint); border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  }
+  .flow-note { font-size: 12px; color: var(--faint); font-family: var(--mono); flex-shrink: 0; }
+
+  /* ---------- 状态机 ---------- */
+  .statemachine { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+  .state {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 18px; text-align: center; min-width: 130px;
+  }
+  .state .s-name { font-weight: 700; font-family: var(--mono); font-size: 14px; }
+  .state .s-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .state.run { border-color: rgba(52,211,153,.4); }
+  .state.run .s-name { color: var(--green); }
+  .state.idle .s-name { color: var(--muted); }
+  .state.maint { border-color: rgba(251,191,36,.4); }
+  .state.maint .s-name { color: var(--amber); }
+  .sm-arrow { color: var(--faint); font-family: var(--mono); font-size: 13px; }
+
+  ol.path { margin: 14px 0 14px 4px; list-style: none; counter-reset: step; }
+  ol.path li {
+    counter-increment: step; position: relative;
+    padding: 10px 0 10px 52px; border-left: 1px solid var(--border);
+    margin-left: 16px;
+  }
+  ol.path li::before {
+    content: counter(step);
+    position: absolute; left: -16px; top: 12px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--accent-2); font-family: var(--mono); font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.path li:last-child { border-left-color: transparent; }
+  ol.path .p-title { font-weight: 600; font-size: 14.5px; }
+  ol.path .p-file { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+  ol.path .p-desc { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 24px; color: var(--faint); font-size: 13px;
+  }
+  footer code { color: var(--muted); font-family: var(--mono); }
+
+  @media (max-width: 860px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 28px 20px 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ================= 侧边导航 ================= -->
+  <aside class="sidebar">
+    <h1><span class="dot">◆</span> DeepSeek Harness</h1>
+    <div class="sub">源码解析指南 · v1<br>基于仓库当前源码逐行解读</div>
+    <nav class="nav" id="nav">
+      <div class="group">总览</div>
+      <a href="#s0">0 · 一句话理解</a>
+      <a href="#s1">1 · 一切皆插件（Cordis）</a>
+      <a href="#s2">2 · 启动与组合</a>
+      <a href="#s3">3 · 包地图</a>
+      <div class="group">核心机制</div>
+      <a href="#s4">4 · 会话日志（事件溯源）</a>
+      <a href="#s5">5 · Agent 生命周期</a>
+      <a href="#s6">6 · 请求构建与 LLM 适配</a>
+      <a href="#s7">7 · 工具执行管线</a>
+      <a href="#s8">8 · Capability Seam</a>
+      <div class="group">动手</div>
+      <a href="#s9">9 · 事件分派模式</a>
+      <a href="#s10">10 · 扩展点速查</a>
+      <a href="#s11">11 · 学习路径</a>
+    </nav>
+  </aside>
+
+  <!-- ================= 正文 ================= -->
+  <main class="main">
+
+    <!-- Hero -->
+    <div class="hero">
+      <span class="tag">source-code deep dive</span>
+      <h2>DeepSeek Harness<br><span class="grad">插件化 Agent 运行时 · 源码解析</span></h2>
+      <p>
+        模型、工具、会话日志、prompt 组装、甚至 agent 主循环——<strong>全部都是插件</strong>。
+        本指南按照「先骨架 → 再数据 → 后流程」的顺序，配合真实源码摘录，讲解这个基于
+        Cordis 的插件化 agent 运行时如何运转、以及从哪里下手扩展它。
+      </p>
+      <div class="stats">
+        <div class="stat"><b>56</b><span>packages 包（group/pkg 组织）</span></div>
+        <div class="stat"><b>7</b><span>core 脊柱包（session/tools/agent…）</span></div>
+        <div class="stat"><b>4</b><span>事件分派模式（emit/waterfall/parallel/serial）</span></div>
+        <div class="stat"><b>3</b><span>能力接缝角色（Definition/Provider/Consumer）</span></div>
+      </div>
+    </div>
+
+    <!-- ============ 0 ============ -->
+    <section id="s0">
+      <div class="sec-head"><span class="sec-num">§0</span><h3>一句话理解</h3></div>
+      <p class="sec-desc">整个系统的三个基本事实，它们决定了后面所有设计。</p>
+      <div class="cards">
+        <div class="card">
+          <div class="c-title">① 没有特权核心</div>
+          <p>没有任何一段「改不动」的代码。agent 主循环 <code>dsh-agent-loop</code> 与模型适配器、工具注册表地位相同——都是可替换插件。扩展 dsh = 在旁边挂一个插件。</p>
+        </div>
+        <div class="card">
+          <div class="c-title">② 会话 = append-only 事件日志</div>
+          <p>模型看到的一切都从日志派生（事件溯源）。「模型可见 ⟺ 已记录」由运行时不变量强制，fork / resume / replay / 持久化全部派生自同一条流。</p>
+        </div>
+        <div class="card">
+          <div class="c-title">③ 能力 = 三段式接缝</div>
+          <p>每个可换能力由 Service Definition（接口）+ Provider（实现）+ Consumer（消费方）组成。换一个 provider，整条产品线一起变——比如把 fs/subprocess 指向 E2B 沙箱。</p>
+        </div>
+      </div>
+      <div class="callout">
+        <span class="c-label">HOW TO READ THIS GUIDE</span><br>
+        每个结论都标注了源文件与行号。建议在编辑器里打开仓库，边看本页边对照源码。源码路径均相对仓库根目录。
+      </div>
+    </section>
+
+    <!-- ============ 1 ============ -->
+    <section id="s1">
+      <div class="sec-head"><span class="sec-num">§1</span><h3>一切皆插件 —— Cordis 五思想</h3></div>
+      <p class="sec-desc">
+        底层框架是 vendored 的 Cordis（源码在 <code class="inline">vendor/</code>）。入门文档
+        <code class="inline">docs/cordis-primer.md</code> 只有 44 行，是第一个必读。五个思想：
+      </p>
+
+      <table>
+        <thead><tr><th style="width:26%">思想</th><th>含义</th><th style="width:30%">代码位置示例</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>插件 = Service 对象</strong></td>
+            <td>可以是 <code>Service</code> 子类，也可以是带 <code>apply(ctx)</code> 的函数插件。子类是仓库主流形态。</td>
+            <td><code>AgentLoop extends Service</code></td>
+          </tr>
+          <tr>
+            <td><strong>Context = 服务仓库</strong></td>
+            <td>服务占用稳定键名（<code>ctx.tools</code>、<code>ctx.llm</code>），消费者按键查找而非 import 具体实现——可替换性由此而来。</td>
+            <td><code>ctx.sessions</code> / <code>ctx.agents</code></td>
+          </tr>
+          <tr>
+            <td><strong>inject 声明依赖</strong></td>
+            <td>依赖服务存在后插件才挂载，加载顺序由依赖推导，无需手写 boot 时序。</td>
+            <td><code>agent-loop/src/index.ts:297</code></td>
+          </tr>
+          <tr>
+            <td><strong>类型化事件</strong></td>
+            <td>事件名通过 TS 声明合并扩展；分派模式（emit/waterfall/parallel/serial）是事件公共契约的一部分。</td>
+            <td><code>tools/src/index.ts:152</code></td>
+          </tr>
+          <tr>
+            <td><strong>注册即效应</strong></td>
+            <td>prompt 段、工具 schema、监听器都经 <code>ctx.effect()</code>/<code>ctx.on()</code> 安装并返回 disposer，卸载时自动回滚。</td>
+            <td>各包 constructor 内</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4><span class="pin">▸</span>一个最小服务插件的骨架</h4>
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/…/my-service/src/index.ts</span><span>Service 形态</span></div>
+<pre><span class="k">export class</span> <span class="t">MyService</span> <span class="k">extends</span> <span class="t">Service</span> {
+  <span class="c">// 声明依赖：这些服务存在后，本插件才会被挂载</span>
+  <span class="k">static</span> inject = [<span class="s">'sessions'</span>, <span class="s">'llm'</span>]
+
+  <span class="k">constructor</span>(ctx: <span class="t">Context</span>, config: <span class="t">Config</span>) {
+    <span class="k">super</span>(ctx, <span class="s">'myService'</span>)   <span class="c">// 占用 ctx.myService</span>
+
+    <span class="c">// 注册即效应：返回 disposer，插件卸载时自动执行回滚</span>
+    ctx.<span class="f">effect</span>(() =&gt; () =&gt; { <span class="c">/* 卸载清理 */</span> })
+
+    <span class="c">// 事件监听（同样效应化）</span>
+    ctx.<span class="f">on</span>(<span class="s">'tools/pre-execute'</span>, (exec, next) =&gt; {
+      <span class="c">/* 策略检查…… */</span>
+      <span class="k">return</span> <span class="f">next</span>()   <span class="c">// waterfall 必须委托，否则短路</span>
+    })
+  }
+}</pre>
+      </div>
+
+      <div class="callout warn">
+        <span class="c-label">WATERFALL 铁律</span><br>
+        waterfall 监听器是「环绕中间件」：收到 <code class="inline">(...args, next)</code>，<strong>必须调用 <code class="inline">next()</code> 委托</strong>，返回时短路整条链。
+        值经 <code class="inline">next()</code> 的返回值向上游传播。只观察不改写的监听器也要委托——忘记 <code class="inline">next()</code> 是最常见的 bug。
+      </div>
+    </section>
+
+    <!-- ============ 2 ============ -->
+    <section id="s2">
+      <div class="sec-head"><span class="sec-num">§2</span><h3>启动与组合：profile → bundle → patch</h3></div>
+      <p class="sec-desc">一次 <code class="inline">dsh --profile headless "task"</code> 背后是四层有序叠加的插件树。</p>
+
+      <table>
+        <thead><tr><th style="width:22%">概念</th><th>是什么</th></tr></thead>
+        <tbody>
+          <tr><td><strong>profile</strong></td><td>具名组合，存于 Harness home。列出它叠加的 bundles、装过的外部插件、以及用户的 <code>cordis.patch.yml</code>。<code>web</code> / <code>headless</code> 是自带模板。</td></tr>
+          <tr><td><strong>bundle</strong></td><td>cordis 配置行 + 所挂代码的发行格式（<code>dsh-base</code> 是第一层：模型、工具、持久化、沙箱、审批……）。上层仍可 patch 它插入的任何行。</td></tr>
+          <tr><td><strong>patch</strong></td><td>按 id 定位一行，整体替换其 config，或插入新行。叠加顺序：profile 内 bundle 顺序 → profile 的 <code>cordis.patch.yml</code> → home 级 → <code>--patch</code> 覆盖。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">examples/headless-agent/cordis.yml</span><span>真实组合节选</span></div>
+<pre><span class="c"># DeepSeek 适配器：swap 成 '@deepseek-ai/dsh-llm-pi-ai' 即换全家模型后端</span>
+- <span class="p">id</span>: llm-deepseek
+  <span class="p">name</span>: <span class="s">'@deepseek-ai/dsh-llm-deepseek'</span>
+  <span class="p">config</span>:
+    <span class="p">thinking</span>: enabled
+    <span class="p">models</span>:
+      - <span class="p">id</span>: deepseek-v4-pro
+        <span class="p">contextWindow</span>: 128000
+
+<span class="c"># 子进程管理 + bash 执行器（bash 依赖 subprocess，顺序由 inject 自动推导）</span>
+- <span class="p">id</span>: subprocess
+  <span class="p">name</span>: <span class="s">'@deepseek-ai/dsh-subprocess-local'</span>
+- <span class="p">id</span>: bash
+  <span class="p">name</span>: <span class="s">'@deepseek-ai/dsh-bash-local'</span>
+  <span class="p">config</span>: { <span class="p">timeoutMs</span>: 60000 }
+
+<span class="c"># agent 脊柱：预创建 main agent（模型路由是可 patch 的普通配置）</span>
+- <span class="p">id</span>: agent-spine
+  <span class="p">name</span>: <span class="s">'@deepseek-ai/dsh-agent-spine-demo'</span>
+  <span class="p">config</span>:
+    <span class="p">agents</span>:
+      - <span class="p">id</span>: main
+        <span class="p">provider</span>: deepseek-official
+        <span class="p">model</span>: deepseek-v4-flash</pre>
+      </div>
+
+      <div class="callout good">
+        <span class="c-label">TIP</span><br>
+        想看你机器实际会 boot 出什么树，运行 <code class="inline">dsh --profile web --dump-config</code>。
+        打印出的<strong>任意一行都可以被你的 patch 替换</strong>——这是理解「可组合、可覆盖」最直观的方式。
+      </div>
+    </section>
+
+    <!-- ============ 3 ============ -->
+    <section id="s3">
+      <div class="sec-head"><span class="sec-num">§3</span><h3>包地图：core 脊柱</h3></div>
+      <p class="sec-desc">
+        包按 <code class="inline">packages/&lt;group&gt;/&lt;pkg&gt;/</code> 组织，npm 名 <code class="inline">@deepseek-ai/dsh-&lt;pkg&gt;</code>。
+        先只看 core 组 7 个包——它们构成产品的稳定 API 脊柱。
+      </p>
+
+      <table>
+        <thead><tr><th style="width:24%">包</th><th style="width:18%">ctx 键</th><th>职责</th></tr></thead>
+        <tbody>
+          <tr><td><code>core/scope</code></td><td>库，无键</td><td>按 agent 作用域注册的原语（最近作用域优先）</td></tr>
+          <tr><td><code>core/session</code></td><td><code>ctx.sessions</code></td><td><strong>append-only 事件日志</strong> + 内存 store</td></tr>
+          <tr><td><code>core/system-prompt</code></td><td><code>ctx.systemPrompt</code></td><td>prompt 段 + 工具 schema 组装注册表</td></tr>
+          <tr><td><code>core/tools</code></td><td><code>ctx.tools</code></td><td>作用域工具注册表 + 受控执行管线</td></tr>
+          <tr><td><code>core/agent</code></td><td><code>ctx.agents</code></td><td><code>Agent</code> 接口、活体注册表、<code>agent/*</code> 事件词汇</td></tr>
+          <tr><td><code>core/agent-loop</code></td><td><code>ctx.agentLoop</code></td><td>默认驱动实现 <code>ReactLoopAgent</code></td></tr>
+          <tr><td><code>core/agent-default-model</code></td><td><code>ctx.agentDefaultModel</code></td><td>部署级默认模型选择</td></tr>
+          <tr><td><code>llm/llm</code></td><td><code>ctx.llm</code></td><td>消息/流词汇 + 适配器接缝</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <span class="c-label">关键设计：接口与实现分离</span><br>
+        <code class="inline">core/agent</code> 定义接口，<code class="inline">core/agent-loop</code> 只是默认实现。
+        扩展插件<strong>只依赖 <code class="inline">dsh-agent</code>，不依赖 <code class="inline">dsh-agent-loop</code></strong>——
+        因此整个主循环驱动是可替换的。同理 <code class="inline">llm/llm</code> 是抽象，<code class="inline">llm/llm-deepseek</code>、<code class="inline">llm/llm-pi-ai</code> 是具体适配器。
+      </div>
+
+      <p>其他重要组（<code class="inline">packages/README.md</code> 有 56 组完整清单）：<code class="inline">shell</code>（bash）、<code class="inline">fs</code>（文件系统）、<code class="inline">subprocess</code>（进程树）、<code class="inline">sandbox</code>（进程隔离）、<code class="inline">lsp</code>、<code class="inline">skill</code>、<code class="inline">compaction</code>（上下文压缩）、<code class="inline">subagent</code>（子代理）、<code class="inline">workflow</code>（编排引擎）、<code class="inline">session</code>（持久化后端 JSONL/SQLite）、<code class="inline">interaction</code>（审批/命令）、<code class="inline">guard</code>（循环卫生）……</p>
+    </section>
+
+    <!-- ============ 4 ============ -->
+    <section id="s4">
+      <div class="sec-head"><span class="sec-num">§4</span><h3>核心数据模型：会话 = 事件日志</h3></div>
+      <p class="sec-desc">
+        整条产品线围绕一条 append-only 的 <code class="inline">SessionEvent</code> 日志运转。
+        事件词汇在 <code class="inline">packages/core/session/src/types.ts:236</code> 的
+        <code class="inline">SessionEventMap</code>，且<strong>对插件开放声明合并</strong>——新增事件类型就是给 map 加一个键。
+      </p>
+
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/core/session/src/types.ts</span><span>SessionEventMap 节选</span></div>
+<pre><span class="k">export interface</span> <span class="t">SessionEventMap</span> {
+  <span class="s">'turn/start'</span>:  { turn: <span class="t">number</span> }                 <span class="c">// 回合开启</span>
+  <span class="s">'step/start'</span>:  { turn: <span class="t">number</span>; step: <span class="t">number</span> }   <span class="c">// 一步 = 一次模型请求 + 它调用的工具</span>
+  <span class="s">'user/message'</span>: <span class="t">UserMessage</span>                   <span class="c">// 模型可见面：人类输入 / inject 上下文</span>
+  <span class="s">'assistant/chunk'</span>:   { turn; step; chunk: <span class="t">StreamChunk</span> }  <span class="c">// token 级原始流，保证回放保真</span>
+  <span class="s">'assistant/message'</span>: { turn; step; message: <span class="t">AssistantMessage</span>; usage? } <span class="c">// 组装后消息</span>
+  <span class="s">'tool/call'</span>:   { turn; step; callId; name; arguments: <span class="t">string</span> } <span class="c">// 模型原始 JSON 参数（未解析）</span>
+  <span class="s">'tool/result'</span>: { turn; step; message: <span class="t">ToolResultMessage</span>; error?; meta? }
+  <span class="s">'request/header'</span>: { header: <span class="t">EpochHeader</span>; reason }  <span class="c">// 请求头快照（变更时追加）</span>
+  <span class="s">'turn/end'</span>:    { turn: <span class="t">number</span>; reason: <span class="t">TurnEndReason</span> }
+}</pre>
+      </div>
+
+      <h4><span class="pin">▸</span>三条铁律（理解系统的钥匙）</h4>
+      <div class="cards">
+        <div class="card">
+          <div class="c-title">① 模型可见 ⟺ 已记录</div>
+          <p><code>Session.deriveMessages()</code>（session/src/index.ts:726）从日志投影模型历史；运行时不变量断言一切模型可见输入都能从日志重建。<strong>给模型加新输入 = 加新事件类型。</strong></p>
+        </div>
+        <div class="card">
+          <div class="c-title">② 日志是唯一权威数据源</div>
+          <p>resume、fork、transcript、telemetry、持久化（<code>session/</code> 组 JSONL/SQLite 后端）全部派生自这条流，没有第二份真相。</p>
+        </div>
+        <div class="card">
+          <div class="c-title">③ 事件分两层语义</div>
+          <p><strong>Session 事件</strong>（持久事实，重载仍在）vs <strong>agent/* 活体事件</strong>（飞行中协调，不持久）。选对域是改代码的第一步决策。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 5 ============ -->
+    <section id="s5">
+      <div class="sec-head"><span class="sec-num">§5</span><h3>Agent 生命周期：状态机 + 回合驱动</h3></div>
+      <p class="sec-desc">
+        核心实现只有一个文件：<code class="inline">packages/core/agent-loop/src/agent.ts</code> 的
+        <code class="inline">ReactLoopAgent</code>（496 行）。建议边读它边对照
+        <code class="inline">docs/agent-lifecycle.md</code> 的时序图。
+      </p>
+
+      <h4><span class="pin">▸</span>三态状态机</h4>
+      <div class="statemachine">
+        <div class="state idle"><div class="s-name">idle</div><div class="s-desc">空闲，等输入唤醒</div></div>
+        <span class="sm-arrow">wake →</span>
+        <div class="state run"><div class="s-name">running</div><div class="s-desc">驱动 turn/step 循环</div></div>
+        <span class="sm-arrow">完成 →</span>
+        <div class="state idle"><div class="s-name">idle</div><div class="s-desc">回到空闲</div></div>
+        <span class="sm-arrow">↕ 维护</span>
+        <div class="state maint"><div class="s-name">maintenance</div><div class="s-desc">后台任务独占</div></div>
+      </div>
+
+      <h4><span class="pin">▸</span>输入三通道（inbox）</h4>
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/core/agent-loop/src/agent.ts:122-132</span><span>三种投递语义</span></div>
+<pre><span class="f">followup</span>(input) { <span class="k">this</span>.<span class="f">send</span>(input, <span class="s">'next-turn'</span>, <span class="p">true</span>) }  <span class="c">// 新轮次（普通用户消息）</span>
+<span class="f">steer</span>(input)    { <span class="k">this</span>.<span class="f">send</span>(input, <span class="s">'next-step'</span>, <span class="p">true</span>) }  <span class="c">// 插入当前 step 间隙（用户中途改指令）</span>
+<span class="f">inject</span>(input)   { <span class="k">this</span>.<span class="f">send</span>(input, <span class="s">'next-step'</span>, <span class="p">false</span>) } <span class="c">// 注入上下文：安静排队，不唤醒</span></pre>
+      </div>
+      <p>
+        inbox 本身也是事件溯源投影：<code class="inline">packages/core/agent/src/inbox.ts</code> 在构造时重放持久化的
+        <code class="inline">agent/inbox/spliced</code> 事件，之后每次 splice <strong>先落日志、再改内存投影</strong>（:186-187），
+        所以 resume 后队列状态可以精确重建。
+      </p>
+
+      <h4><span class="pin">▸</span>turn() 主循环骨架（agent.ts:246）</h4>
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/core/agent-loop/src/agent.ts</span><span>turn/step 边界</span></div>
+<pre><span class="k">private async</span> <span class="f">turn</span>(): <span class="t">Promise</span>&lt;<span class="t">boolean</span>&gt; {
+  <span class="k">this</span>.session.<span class="f">append</span>(<span class="s">'turn/start'</span>, { turn })
+  <span class="k">while</span> (<span class="p">true</span>) {
+    <span class="k">const</span> decision = <span class="k">await this</span>.<span class="f">preStep</span>(target, { turn, step })
+    <span class="c">//      ↑ agent/pre-step 瀑布：可改写消息、可直接 reject（决定模型看什么）</span>
+    <span class="k">if</span> (decision.kind === <span class="s">'reject'</span>) { turnEnds = { kind: <span class="s">'blocked'</span> }; <span class="k">break</span> }
+
+    <span class="k">this</span>.session.<span class="f">append</span>(<span class="s">'step/start'</span>, { turn, step })
+    <span class="k">for</span> (<span class="k">const</span> message <span class="k">of</span> decision.messages)
+      <span class="k">this</span>.session.<span class="f">append</span>(<span class="s">'user/message'</span>, message)   <span class="c">// 每条进入模型的消息落日志</span>
+
+    <span class="k">const</span> stepEnd = <span class="k">await this</span>.<span class="f">step</span>(decision.assembly)   <span class="c">// 一次模型请求 + 工具执行</span>
+    <span class="k">this</span>.session.<span class="f">append</span>(<span class="s">'step/end'</span>, { turn, step })
+
+    <span class="k">if</span> (turnEnds &amp;&amp; <span class="k">this</span>.inbox.nextStep.length === 0) {
+      <span class="k">await this</span>.dispatch.<span class="f">serial</span>(<span class="s">'agent/turn-stopping'</span>, { turn, signal })
+      <span class="k">break</span>                              <span class="c">// 串行终检点，无 next()</span>
+    }
+    target = <span class="s">'next-step'</span>                    <span class="c">// 还有欠账 → 下一步</span>
+  }
+  <span class="k">this</span>.session.<span class="f">append</span>(<span class="s">'turn/end'</span>, { turn, reason: turnEnds })
+}</pre>
+      </div>
+
+      <h4><span class="pin">▸</span>一次完整回合的事件时序</h4>
+      <div class="flow">
+        <div class="flow-row"><div class="flow-node dur">turn/start</div><div class="flow-arrow"></div><div class="flow-note">持久事件</div></div>
+        <div class="flow-row"><div class="flow-node wf">agent/pre-step</div><div class="flow-arrow"></div><div class="flow-note">waterfall · 可 reject / 改写消息</div></div>
+        <div class="flow-row"><div class="flow-node dur">step/start → user/message*</div><div class="flow-arrow"></div><div class="flow-note">持久 · 进入模型的消息逐条落日志</div></div>
+        <div class="flow-row"><div class="flow-node wf">agent/request</div><div class="flow-arrow"></div><div class="flow-note">waterfall · 可改 provider/model/config</div></div>
+        <div class="flow-row"><div class="flow-node dur">request/header</div><div class="flow-arrow"></div><div class="flow-note">持久 · 请求头快照</div></div>
+        <div class="flow-row"><div class="flow-node llm">llm/stream → assistant/chunk* → assistant/message</div><div class="flow-arrow"></div><div class="flow-note">持久 · chunk 级回放保真</div></div>
+        <div class="flow-row"><div class="flow-node tool">tool/call → tools/pre·execute·post → tool/result*</div><div class="flow-arrow"></div><div class="flow-note">持久 · 结果按模型顺序提交</div></div>
+        <div class="flow-row"><div class="flow-node dur">step/end</div><div class="flow-arrow"></div><div class="flow-note">持久</div></div>
+        <div class="flow-row"><div class="flow-node wf">agent/turn-stopping</div><div class="flow-arrow"></div><div class="flow-note">serial · 终检点</div></div>
+        <div class="flow-row"><div class="flow-node dur">turn/end(reason)</div><div class="flow-arrow"></div><div class="flow-note">持久 · 记录结局</div></div>
+      </div>
+
+      <div class="callout">
+        <span class="c-label">值得记住的细节</span><br>
+        · <code class="inline">agent/pre-step</code> 的决定是<strong>权威的</strong>：包裹 <code class="inline">next()</code> 的监听器保留下游消息，除非有意替换；reject 或被改写为空也会产生一个「零 step 的 turn」——日志记录尝试本身。<br>
+        · <strong>max-tokens 是粘性的</strong>：任一步触顶后，后续正常完成的 step 不会降级 turn 结局（agent.ts:287）。<br>
+        · 失败结构化：流失败走 <code class="inline">agent/request-error</code> 瀑布（可返回 <code class="inline">{kind:'retry'}</code> 重试——compaction 用它做上下文回收），最终包装成 <code class="inline">LlmError</code>，<code class="inline">turn/end.reason</code> 记录结局。<br>
+        · 取消：每 phase 一个 <code class="inline">AbortController</code>；<code class="inline">cancel()</code> 清 inbox + abort；<code class="inline">whenIdle()</code> 供 teardown 等待停机。
+      </div>
+
+      <h4><span class="pin">▸</span>Agent 的创建/恢复：事务式发布</h4>
+      <p>
+        <code class="inline">packages/core/agent-loop/src/index.ts</code> 的 <code class="inline">AgentLoop</code> 服务是工厂：
+        <code class="inline">createAgent()</code> / <code class="inline">resume()</code> 都走
+        <strong>prepare → 未发布 setup → 原子 publish</strong> 三步（进入两个注册表 + <code class="inline">agent/created</code> 公告 +
+        <code class="inline">agent/session-start</code>），任何一步失败整体回滚，观察者永远看不到半配置的 agent。
+        注册表 <code class="inline">AgentRegistry</code>（<code class="inline">agent/src/index.ts:256</code>）用
+        <code class="inline">AsyncLocalStorage</code> 维护 <code class="inline">withInitiator</code> 因果链——子 agent 知道自己是被谁创建的。
+      </p>
+    </section>
+
+    <!-- ============ 6 ============ -->
+    <section id="s6">
+      <div class="sec-head"><span class="sec-num">§6</span><h3>请求构建与 LLM 适配层</h3></div>
+      <p class="sec-desc">
+        每个 step 的模型请求在 <code class="inline">buildRequest()</code>（agent.ts:407）里组装，最终经由
+        <code class="inline">ctx.llm</code> 抽象落到某个适配器。
+      </p>
+
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/core/agent-loop/src/agent.ts:438-494</span><span>请求组装要点</span></div>
+<pre><span class="c">// 1. 默认种子：loop 声明的路由（可被 agent/request 瀑布改写）</span>
+<span class="k">const</span> proposedConfig = <span class="k">await this</span>.dispatch.<span class="f">waterfall</span>(
+  <span class="s">'agent/request'</span>, { turn, step, signal },
+  () =&gt; <span class="t">Promise</span>.<span class="f">resolve</span>(seedConfig),
+)
+
+<span class="c">// 2. 解析到具体适配器（adapter 注册表按 provider 路由查找）</span>
+preparedCall = <span class="k">await this</span>.loopCtx.llm.<span class="f">prepareCall</span>(proposedConfig, signal)
+
+<span class="c">// 3. 请求头落日志：首次 initial / resume，变更时 change</span>
+<span class="k">this</span>.session.<span class="f">append</span>(<span class="s">'request/header'</span>, { header, reason })
+
+<span class="c">// 4. 冻结后交给适配器流式执行；消息 = 日志派生的历史</span>
+<span class="k">const</span> request = <span class="f">deepFreeze</span>({
+  ...header.config,
+  messages: boundaryMessages,   <span class="c">// session.deriveMessages() 的投影</span>
+  system: header.system,
+  tools: header.tools,
+  sessionId: <span class="k">this</span>.session.id,
+  signal,
+})
+<span class="k">const</span> stream = preparedCall?.<span class="f">stream</span>(request) ?? <span class="k">this</span>.loopCtx.llm.<span class="f">stream</span>(request)</pre>
+      </div>
+
+      <p>适配器看到的统一请求词汇（<code class="inline">packages/llm/llm/src/types.ts:320</code>）：</p>
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/llm/llm/src/types.ts</span><span>GenerateOptions</span></div>
+<pre><span class="k">export interface</span> <span class="t">GenerateOptions</span> {
+  provider: <span class="t">string</span>            <span class="c">// 注册的路由 → 选择适配器实例</span>
+  model: <span class="t">string</span>
+  reasoningEffort?: <span class="t">ReasoningEffortId</span>
+  messages: <span class="t">Message</span>[]          <span class="c">// 模型看到的完整有序消息（system 槽之外）</span>
+  system?: <span class="t">string</span>
+  tools?: <span class="t">ToolSchema</span>[]
+  signal?: <span class="t">AbortSignal</span>
+  sessionId?: <span class="t">Branded</span>&lt;<span class="s">'SessionId'</span>&gt;   <span class="c">// 品牌类型：跨边界 id 永不裸 string</span>
+  purpose?: <span class="s">'compaction'</span> | <span class="s">'session-title'</span>  <span class="c">// 辅助模型调用的用途分类</span>
+}</pre>
+      </div>
+      <p>
+        换模型供应商 = 在 <code class="inline">ctx.llm</code> 注册新适配器（对照 <code class="inline">llm/llm-deepseek</code> 与
+        <code class="inline">llm/llm-pi-ai</code> 两个姐妹包）。中间件（如 <code class="inline">llm/llm-retry</code> 重试策略、
+        <code class="inline">token-meter</code> 计量）挂在流上，与具体供应商无关。
+      </p>
+    </section>
+
+    <!-- ============ 7 ============ -->
+    <section id="s7">
+      <div class="sec-head"><span class="sec-num">§7</span><h3>工具执行管线</h3></div>
+      <p class="sec-desc">
+        <code class="inline">ctx.tools</code> 是 <code class="inline">packages/core/tools/src/index.ts</code> 的
+        <code class="inline">ToolRuntime</code>（约 2000 行，全仓库最大的单文件之一）。四个要点：
+      </p>
+
+      <h4><span class="pin">▸</span>① 注册即生效：schema 自动进 prompt</h4>
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">插件作者视角</span><span>最小工具</span></div>
+<pre>ctx.tools.<span class="f">register</span>({
+  name: <span class="s">'read_file'</span>,
+  description: <span class="s">'Read a UTF-8 text file'</span>,
+  schema: z.<span class="f">object</span>({ file_path: z.<span class="f">string</span>() }),  <span class="c">// 模型可见的 JSON Schema</span>
+  <span class="k">async</span> <span class="f">execute</span>(args, exec) { ... <span class="k">return</span> content },
+  <span class="f">presentResult</span>(args, value) { <span class="k">return</span> blocks }   <span class="c">// UI 渲染意图是设计的一部分</span>
+})</pre>
+      </div>
+
+      <h4><span class="pin">▸</span>② 三个执行事件（均为 waterfall，策略挂点）</h4>
+      <table>
+        <thead><tr><th style="width:30%">事件</th><th style="width:20%">位置</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>tools/pre-execute</code></td><td>index.ts:152</td><td>策略/权限在此拒绝（fs 观察策略、guard 插件）</td></tr>
+          <tr><td><code>tools/execute</code></td><td>index.ts:163</td><td>执行体包装（超时、替换 exec.signal）</td></tr>
+          <tr><td><code>tools/post-execute</code></td><td>index.ts:175</td><td>结果改写/后处理</td></tr>
+        </tbody>
+      </table>
+
+      <h4><span class="pin">▸</span>③ 并行调度器：barrier + 有界滚动池</h4>
+      <p>
+        agent-loop 通过 <code class="inline">TOOL_RUNTIME_SCHEDULER</code> 符号消费四段式调度协议
+        （<code class="inline">prepare / dispatch / finalize / finish</code>），实现在
+        <code class="inline">packages/core/agent-loop/src/tool-calls.ts</code>：
+      </p>
+      <div class="codeblock">
+        <div class="cb-head"><span class="file">packages/core/agent-loop/src/tool-calls.ts:84-99</span><span>调度循环</span></div>
+<pre><span class="k">while</span> (next &lt; planned.length) {
+  <span class="c">// 每个调用开始前重新分类执行模式：注册表变化可中途造出 barrier</span>
+  <span class="k">const</span> mode = ctx.tools.<span class="f">executionMode</span>(first.exec).kind
+  <span class="k">const</span> group = mode === <span class="s">'parallel'</span> ? planned.<span class="f">slice</span>(next) : [first]
+  <span class="k">const</span> outcome = <span class="k">await</span> <span class="f">runGroup</span>(ctx, turn, step, group, mode, signal, acceptContext)
+  ...
+}</pre>
+      </div>
+      <ul style="margin-left:22px;color:var(--muted);font-size:14.5px;">
+        <li><strong style="color:#f1f5f9">排他调用</strong>（如 <code class="inline">bash</code>）形成 barrier——逐个执行；<strong>并行调用</strong>走有界滚动池（上限 <code class="inline">maxParallelToolCalls</code>，默认 10，用户可调）。</li>
+        <li><strong>调度可重叠，提交保序</strong>：<code class="inline">commitReady()</code> 只按模型顺序连续提交结果（tool-calls.ts:146），乱序完成的调用排队等待。</li>
+        <li><strong>取消语义完整</strong>：abort 时已启动调用排干并提交，未启动调用补写合成错误结果（<code class="inline">TOOL_ABORTED_BEFORE_DISPATCH</code>），保证日志可回放。</li>
+      </ul>
+
+      <h4><span class="pin">▸</span>④ 展示模式：native / code / both</h4>
+      <p>
+        <code class="inline">tools.presentAs(mode)</code>（index.ts:946）按<strong>作用域</strong>切换工具呈现方式，最近作用域优先：
+        Code Mode 下所有工具收编进唯一的 <code class="inline">run_code</code> 传输工具，SDK 由 <code class="inline">code-runtime</code> 生成。
+        同一进程可混跑原生 agent 与 Code Mode agent——这靠 <code class="inline">core/scope</code> 的分层作用域实现。
+      </p>
+    </section>
+
+    <!-- ============ 8 ============ -->
+    <section id="s8">
+      <div class="sec-head"><span class="sec-num">§8</span><h3>Capability Seam：三段式能力接缝</h3></div>
+      <p class="sec-desc">可换能力的三段式结构。三个角色齐才算完整接缝；只有一个角色不能成包。</p>
+
+      <div class="statemachine">
+        <div class="state idle"><div class="s-name">Service Definition</div><div class="s-desc">接口（依赖它即可）</div></div>
+        <span class="sm-arrow">实现</span>
+        <div class="state run"><div class="s-name">Service Provider</div><div class="s-desc">实现（可整体替换）</div></div>
+        <span class="sm-arrow">使用</span>
+        <div class="state maint"><div class="s-name">Consumer</div><div class="s-desc">消费方（常是模型工具）</div></div>
+      </div>
+
+      <table>
+        <thead><tr><th style="width:20%">接缝</th><th style="width:34%">三个角色（包）</th><th>换 provider 的效果</th></tr></thead>
+        <tbody>
+          <tr><td><strong>shell</strong>（Bash）</td><td>executor seam · <code>dsh-bash-local</code> · bash 工具</td><td>本地/远程执行互换</td></tr>
+          <tr><td><strong>fs</strong></td><td>filesystem seam · <code>dsh-fs-local</code> · 文件工具</td><td>本地磁盘 / E2B 沙箱</td></tr>
+          <tr><td><strong>subprocess</strong></td><td>seam · 本地进程树 provider · bash 等消费方</td><td>进程执行世界整体迁移</td></tr>
+          <tr><td><strong>sandbox</strong></td><td>进程隔离 seam · bwrap / Landlock / Seatbelt</td><td>按平台换隔离后端</td></tr>
+          <tr><td><strong>subagent</strong></td><td>provider 注册契约 · spawn / fork 后端 · 委派工具</td><td>子代理实现：新子进程 or 继承上下文</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout good">
+        <span class="c-label">换一个 provider，全家一起变</span><br>
+        fs 与 subprocess 的 provider 共享同一个执行世界：把两者指向远程沙箱，Bash、PTY、LSP 随之迁移，<strong>无需 fork 任何 provider</strong>。
+        真实 POC 在 <code class="inline">examples/headless-agent/e2b.cordis.yml</code>——只替换两个 provider 行，保留
+        <code class="inline">dsh-bash-local</code> 和相同的模型工具。
+      </div>
+    </section>
+
+    <!-- ============ 9 ============ -->
+    <section id="s9">
+      <div class="sec-head"><span class="sec-num">§9</span><h3>事件分派模式速查</h3></div>
+      <p class="sec-desc">选对事件域、选对分派模式，是每次扩展的第一步。</p>
+
+      <table>
+        <thead><tr><th style="width:16%">模式</th><th style="width:12%">等待?</th><th style="width:14%">顺序</th><th style="width:14%">返回值</th><th>典型用例</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge e">emit</span></td><td>否</td><td>注册序</td><td>无</td><td>观察：UI 通知、telemetry、日志</td></tr>
+          <tr><td><span class="badge w">waterfall</span></td><td>是</td><td>注册序</td><td>有</td><td>拦截/改写：<code>agent/pre-step</code>、<code>agent/request</code>、<code>tools/*</code>、<code>llm/stream</code>。必须 <code class="inline">next()</code> 委托</td></tr>
+          <tr><td><span class="badge p">parallel</span></td><td>是</td><td>并行</td><td>无</td><td>扇出：多个独立处理方</td></tr>
+          <tr><td><span class="badge s">serial</span></td><td>是</td><td>注册序</td><td>有</td><td>有序检查点：<code>agent/turn-stopping</code>（无 <code class="inline">next()</code>）</td></tr>
+        </tbody>
+      </table>
+
+      <p>三个事件域（<code class="inline">docs/event-producer-consumer.md</code> 有全部事件的生产者/消费者清单）：</p>
+      <div class="cards">
+        <div class="card">
+          <div class="c-title">Session 事件</div>
+          <p>持久事实，追加到日志并经 <code>session/event</code> 广播。需要「重载后仍在」就用它。</p>
+        </div>
+        <div class="card">
+          <div class="c-title">Agent 事件（agent/*）</div>
+          <p>携带活体 Agent 的飞行中协调：inbox、step、status、request、validation、continuation。观察/拦截在途工作用它。</p>
+        </div>
+        <div class="card">
+          <div class="c-title">能力事件</div>
+          <p>给接缝挂策略与适配器（<code>fs/*</code>、<code>tools/*</code>、<code>telemetry/*</code>），不必 import 主循环。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10 ============ -->
+    <section id="s10">
+      <div class="sec-head"><span class="sec-num">§10</span><h3>扩展点速查：新行为该挂哪</h3></div>
+      <p class="sec-desc">新行为必须挂到已文档化的扩展点；真要改 <code class="inline">agent-loop</code> 就得同步更新 architecture.md。</p>
+
+      <table>
+        <thead><tr><th style="width:34%">想做什么</th><th>机制</th></tr></thead>
+        <tbody>
+          <tr><td>加模型供应商</td><td>在 <code>ctx.llm</code> 注册适配器</td></tr>
+          <tr><td>加模型能力/工具</td><td>注册到 <code>ctx.tools</code>，schema 自动进 prompt 组装</td></tr>
+          <tr><td>给单个会话换能力集</td><td>agent preset；服务行加 <code>isolate</code> realm</td></tr>
+          <tr><td>加 shell 执行</td><td>注册 <code>ctx.shell</code> 后端；本地实现经 <code>ctx.subprocess</code> spawn</td></tr>
+          <tr><td>加持久终端执行</td><td><code>ctx.terminals</code> 后端 + <code>dsh-tool-terminal</code></td></tr>
+          <tr><td>加人机命令</td><td>注册到 <code>ctx.commands</code>，不经模型回合直接派发</td></tr>
+          <tr><td>加后台任务</td><td>注册到 <code>ctx.jobs</code>，<code>job_*</code> 工具收集/停止</td></tr>
+          <tr><td>加文件系统访问/策略</td><td>注册 <code>ctx.fs</code> provider 或监听 <code>fs/*</code> 事件</td></tr>
+          <tr><td>隔离子进程</td><td>用 <code>ctx.sandbox</code> 后端，消费方 spawn 前包 argv</td></tr>
+          <tr><td>拦截请求/工具/回合</td><td>用 <code>agent/*</code> 或 <code>tools/*</code> 事件；<code>agent/turn-stopping</code> 可停回合</td></tr>
+          <tr><td>加模型可见上下文</td><td><code>agent.inject()</code> —— 落进下一次被接纳的请求</td></tr>
+          <tr><td>加 UI / 编辑器集成</td><td>驱动 <code>ctx.agents</code>，从 <code>session/event</code> 渲染</td></tr>
+          <tr><td>加持久会话状态</td><td>扩展 <code>SessionEventMap</code>；从日志渲染与回放</td></tr>
+          <tr><td>生成会话标题</td><td>注册唯一的 <code>ctx.sessionTitle</code> provider</td></tr>
+          <tr><td>fork 一个活会话</td><td><code>ctx.sessions.fork(source, boundary?, childSessionId?)</code></td></tr>
+          <tr><td>把注册限定到一个 agent</td><td>用该 agent 的 <code>agent.ctx</code> 作用域</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 11 ============ -->
+    <section id="s11">
+      <div class="sec-head"><span class="sec-num">§11</span><h3>学习路径：照着读一遍</h3></div>
+      <p class="sec-desc">按依赖顺序读，每步都有明确的产出。</p>
+
+      <ol class="path">
+        <li>
+          <div class="p-title">读 Cordis 五思想 <span class="p-file">docs/cordis-primer.md（44 行）</span></div>
+          <div class="p-desc">插件 / 服务仓库 / inject / 类型化事件 / 可逆效应。配套动手：docs/cordis-tutorial/</div>
+        </li>
+        <li>
+          <div class="p-title">读总目录 <span class="p-file">docs/architecture.md（129 行）</span></div>
+          <div class="p-desc">组合层、core 包、事件域、turn flow、扩展点地图。本指南 §0-§10 即它的展开。</div>
+        </li>
+        <li>
+          <div class="p-title">读事件词汇 <span class="p-file">packages/core/session/src/types.ts</span></div>
+          <div class="p-desc">SessionEventMap 是所有持久事实的字典；deriveMessages 从它投影模型历史。</div>
+        </li>
+        <li>
+          <div class="p-title">读主循环 <span class="p-file">packages/core/agent-loop/src/agent.ts（496 行）</span></div>
+          <div class="p-desc">边读边对照 docs/agent-lifecycle.md 时序图。这一份文件读完，系统怎么转就全懂了。</div>
+        </li>
+        <li>
+          <div class="p-title">读工具管线 <span class="p-file">packages/core/tools/src/index.ts + agent-loop/src/tool-calls.ts</span></div>
+          <div class="p-desc">注册 → schema 进 prompt → 三事件执行 → 保序提交。看懂调度器是理解并发的关键。</div>
+        </li>
+        <li>
+          <div class="p-title">读一个真实组合 <span class="p-file">examples/headless-agent/cordis.yml</span></div>
+          <div class="p-desc">配合 dsh --profile headless --dump-config；再看 e2b.cordis.yml 体会 provider 换装。</div>
+        </li>
+        <li>
+          <div class="p-title">查细节 <span class="p-file">docs/subsystems/（类型参考）+ docs/cookbook/（分步教程）</span></div>
+          <div class="p-desc">加包 / 加工具 / 加 LLM 适配器 / 加 Chat 节点，每篇都有编号验证步骤。</div>
+        </li>
+        <li>
+          <div class="p-title">动手验证 <span class="p-file">pnpm dsh --profile headless "…"（需 DEEPSEEK_API_KEY）</span></div>
+          <div class="p-desc">观察 .sessions/ 下 JSONL 里的 turn/start → assistant/chunk → tool/call → turn/end 序列——§5 的一切以数据形式出现在你眼前。</div>
+        </li>
+      </ol>
+
+      <div class="callout good">
+        <span class="c-label">第一个练习</span><br>
+        写一个最小工具插件（<code class="inline">ctx.tools.register</code> 一个 definition），或给 <code class="inline">tools/pre-execute</code>
+        挂一个策略监听器拒绝某类参数——这两步做完，插件模型、事件分派、作用域注册就全打通了。
+      </div>
+    </section>
+
+    <footer>
+      本指南基于 DeepSeek Harness 仓库当前源码（core 脊柱包 + agent-loop 驱动 + tools 管线）撰写 ·
+      所有源码摘录与行号均可直接在仓库中验证 · 生成文件：<code>dsh-source-guide.html</code>
+    </footer>
+
+  </main>
+</div>
+
+<script>
+  // 滚动监听：高亮当前章节
+  const navLinks = [...document.querySelectorAll('.nav a')];
+  const sections = navLinks
+    .map(a => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+  const onScroll = () => {
+    let current = sections[0];
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 120) current = sec;
+    }
+    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current.id));
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+</body>
+</html>

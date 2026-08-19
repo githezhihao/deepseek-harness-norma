@@ -7,4 +7,7 @@ import { AppWebEntry } from '@deepseek-ai/dsh-client-web'
 
 const el = document.getElementById('root')
 if (el === null) throw new Error('web app: missing #root')
+if (new URLSearchParams(window.location.search).get('dshHost') === 'norma') {
+  document.documentElement.dataset.dshHost = 'norma'
+}
 void new AppWebEntry(el).run()

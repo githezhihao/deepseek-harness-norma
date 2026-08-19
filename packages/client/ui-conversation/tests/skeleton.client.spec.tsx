@@ -45,6 +45,7 @@ class ResizeObserverStub {
 
 afterEach(() => {
   cleanup()
+  delete document.documentElement.dataset.dshHost
   vi.unstubAllGlobals()
 })
 beforeEach(() => {
@@ -380,6 +381,12 @@ describe('ConversationRoot resident composer', () => {
     act(() => { owner.onPick(wid('second')) })
     expect(b.retargetWorkspace).toHaveBeenCalledWith(wid('second'))
     expect(b.view.getByText('Selected Folder')).toBeTruthy()
+  })
+
+  it('uses the Norma mark for the Desktop hero', () => {
+    document.documentElement.dataset.dshHost = 'norma'
+    const b = mount(conversationSnapshot({ composerPhase: 'blank', blank: true }))
+    expect(b.view.container.querySelector('[data-norma-hero-mark]')?.textContent).toBe('N')
   })
 
   it('settling phase: a summary that does not prove the session blank hides the composer while it opens', () => {

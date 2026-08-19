@@ -10,7 +10,7 @@ Shell self-sufficiency (web2 hard rule): the kernel value-imports no plugin pack
 
 The optional override parameter `seams` forwards the module system's `loadBundle` transport override (`BootSeams`) for environments where external `<script>` execution cannot reach the page context; ordinary browser callers omit it.
 
-The shell owns browser-title projection. With a selected session carrying a durable title, it renders `<session title> — <existing HTML title>` and reacts to later title revisions; no selection or a selected untitled session preserves the existing title, and shell unmount restores it. The existing HTML title remains the configurable product suffix.
+The shell owns browser-title projection. With a selected session carrying a durable title, it renders `<session title> — <existing HTML title>` and reacts to later title revisions; no selection or a selected untitled session preserves the existing title, and shell unmount restores it. A trusted Desktop host may provide `dshDesktop.productName`; when present, that value replaces the HTML product suffix for the session and is also used by the Desktop sidebar brand. Browser hosts retain the existing HTML title.
 
 ## Model Experience
 

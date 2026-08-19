@@ -76,6 +76,20 @@
   transform-origin: 50% 60%;
 }
 
+.normaMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 @keyframes hero-fish-swim {
   0%, 100% {
     transform: translate(0, 0) rotate(0deg);

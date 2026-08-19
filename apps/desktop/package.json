@@ -1,0 +1,23 @@
+{
+  "name": "@deepseek-ai/dsh-desktop",
+  "productName": "Norma Harness",
+  "version": "0.1.0-rc.5",
+  "private": true,
+  "type": "module",
+  "description": "Norma Harness desktop shell for DeepSeek Harness.",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "pnpm run build && electron . --dev",
+    "dev:tools": "pnpm run build && electron . --dev --open-devtools",
+    "build": "tsc -p tsconfig.json",
+    "start": "electron .",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "37.10.3",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.8"
+  }
+}

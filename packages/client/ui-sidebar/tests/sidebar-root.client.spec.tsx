@@ -14,6 +14,8 @@ const t: SidebarRootComponentProps['t'] = key => (en as Record<string, string>)[
 
 afterEach(() => {
   cleanup()
+  Reflect.deleteProperty(window, 'dshDesktop')
+  delete document.documentElement.dataset.dshHost
   vi.useRealTimers()
 })
 
@@ -115,5 +117,12 @@ describe('SidebarRoot shell', () => {
     const b = mountShell({ collapsed: true })
     expect(b.regionOwner().wide).toBe(false)
     expect(screen.getByRole('button', { name: 'Open sidebar' })).toBeTruthy()
+  })
+
+  it('uses the Desktop host brand when the Electron bridge identifies Norma Harness', () => {
+    document.documentElement.dataset.dshHost = 'norma'
+    mountShell()
+    expect(screen.getByText('Norma')).toBeTruthy()
+    expect(screen.getByText('HARNESS')).toBeTruthy()
   })
 })
