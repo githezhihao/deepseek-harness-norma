@@ -1038,6 +1038,7 @@ export function WorkspaceBrowser({
           </div>
         )}
         <div className={clsx(css.headerActions, wide && searchExpanded && css.headerActionsHidden)}>
+          {wide && renderSlot('sidebar.workspaces.headerAction', {})}
           {wide && (
             <ViewOptionsMenu
               groupBy={groupBy}

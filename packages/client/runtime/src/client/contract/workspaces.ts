@@ -46,6 +46,8 @@ export interface IWorkspaces {
    * @returns the level's listing with breadcrumb ancestry.
    */
   listDirectory(path?: string, signal?: AbortSignal): Promise<DirectoryListing>
+  /** List a Workspace directory and return both child directories and files. */
+  listFiles(path: string, signal?: AbortSignal): Promise<DirectoryListing>
   /**
    * Create one child directory through the Host's `browse` capability.
    * @param path - absolute existing parent directory.

@@ -18,7 +18,7 @@ import {
   DirectoryPicker, DirectoryPickerError,
 } from '@deepseek-ai/dsh-host-directory-picker'
 import type {
-  DirectoryEntry, DirectoryListing, DirectoryPickerCapability,
+  DirectoryEntry, DirectoryListing, FileEntry, DirectoryPickerCapability,
 } from '@deepseek-ai/dsh-host-directory-picker'
 
 /**
@@ -177,6 +177,21 @@ async function directoryRow(
   return { name, path, hidden: name.startsWith('.') }
 }
 
+/** Return a regular-file row after resolving symlinks and retaining size metadata. */
+async function fileRow(
+  parent: string, name: string, isDirectory: boolean, signal: AbortSignal | undefined,
+): Promise<FileEntry | null> {
+  if (isDirectory) return null
+  try {
+    const info = await raceAbort(stat(join(parent, name)), signal)
+    if (!info.isFile()) return null
+    return { name, path: join(parent, name), hidden: name.startsWith('.'), size: info.size }
+  } catch {
+    if (signal?.aborted) throw asError(signal.reason)
+    return null
+  }
+}
+
 /** Validated plugin configuration. */
 export interface Config {
   /** Complete-result bound of one listing level; see {@link BrowseDirectoryPicker.Config}. */
@@ -254,9 +269,9 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
         for (;;) {
           const dirent = await raceAbort(level.read(), signal)
           if (dirent === null) break
-          // Only rows a browser could enter contend for the window; dirent
-          // says "directory" outright, a symlink needs the later stat probe.
-          if (!dirent.isDirectory() && !dirent.isSymbolicLink()) continue
+          // Directories, files, and symlinks contend for the bounded window;
+          // special entries are omitted from both browser surfaces.
+          if (!dirent.isDirectory() && !dirent.isFile() && !dirent.isSymbolicLink()) continue
           const candidate = { name: dirent.name, isDirectory: dirent.isDirectory(), isSymbolicLink: dirent.isSymbolicLink() }
           if (boundedInsert(window, candidate, keep)) evicted = true
         }
@@ -280,20 +295,25 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
       throw new DirectoryPickerError('directory-unreadable', target, `cannot list ${target}: ${messageOf(error)}`)
     }
     const entries: DirectoryEntry[] = []
+    const files: FileEntry[] = []
     let truncated = evicted
     for (const candidate of window) {
       // A caller that departed between reads and probes stops before the
       // next probe (each probe's own await is raced inside directoryRow).
       signal?.throwIfAborted()
       const row = await directoryRow(target, candidate.name, candidate.isDirectory, candidate.isSymbolicLink, signal)
-      if (row === null) continue
-      if (entries.length === this.config.maxEntries) {
-        truncated = true
-        break
+      if (row !== null) {
+        if (entries.length < this.config.maxEntries) entries.push(row)
+        else truncated = true
+        continue
       }
-      entries.push(row)
+      const file = await fileRow(target, candidate.name, candidate.isDirectory, signal)
+      if (file !== null) {
+        if (files.length < this.config.maxEntries) files.push(file)
+        else truncated = true
+      }
     }
-    return { path: target, home, crumbs: ancestryCrumbs(target), entries, truncated }
+    return { path: target, home, crumbs: ancestryCrumbs(target), entries, files, truncated }
   }
 
   private async createDirectory(path: string, name: string): Promise<string> {

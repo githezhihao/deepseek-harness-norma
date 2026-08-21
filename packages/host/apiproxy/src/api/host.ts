@@ -15,6 +15,18 @@ export interface DirectoryEntry {
   hidden: boolean
 }
 
+/** One regular-file row returned by the project explorer. */
+export interface FileEntry {
+  /** Base name shown in the explorer row. */
+  name: string
+  /** Absolute host path; clients never join path segments themselves. */
+  path: string
+  /** Hidden by the host platform's convention. */
+  hidden: boolean
+  /** File size in bytes when available. */
+  size: number
+}
+
 /** host.listDirectory response value: one directory level plus its ancestry. */
 export interface DirectoryListing {
   /** Absolute path of the listed directory. */
@@ -28,6 +40,8 @@ export interface DirectoryListing {
   crumbs: DirectoryEntry[]
   /** Direct child directories, name-sorted; symlinks to directories included. */
   entries: DirectoryEntry[]
+  /** Direct regular files; omitted by older hosts and empty for directory-picker-only backends. */
+  files?: FileEntry[]
   /** True when the backend cut `entries` at its complete-result bound (the name-sorted tail is absent). */
   truncated: boolean
 }

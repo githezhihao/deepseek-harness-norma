@@ -34,6 +34,18 @@ export interface DirectoryEntry {
   hidden: boolean
 }
 
+/** One regular-file row in a browse listing. */
+export interface FileEntry {
+  /** Base name within the listed directory. */
+  name: string
+  /** Absolute host path. */
+  path: string
+  /** Hidden by the host platform convention. */
+  hidden: boolean
+  /** File size in bytes. */
+  size: number
+}
+
 /** One directory level plus its ancestry, as a browse backend reports it. */
 export interface DirectoryListing {
   /** Absolute path of the listed directory. */
@@ -47,6 +59,8 @@ export interface DirectoryListing {
   crumbs: DirectoryEntry[]
   /** Direct child directories, name-sorted; symlinks to directories included. */
   entries: DirectoryEntry[]
+  /** Regular files in the listed directory. */
+  files?: FileEntry[]
   /**
    * True when the backend cut `entries` at its complete-result bound: the
    * level has more child directories than reported, and the missing rows are

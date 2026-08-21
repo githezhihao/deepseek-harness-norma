@@ -330,7 +330,7 @@ describe('host domain schemas', () => {
       path: '/home/u/p',
       home: '/home/u',
       crumbs: [{ name: '/', path: '/', hidden: false }, { name: 'p', path: '/home/u/p', hidden: false }],
-      entries: [{ name: '.dot', path: '/home/u/p/.dot', hidden: true }],
+      entries: [{ name: '.dot', path: '/home/u/p/.dot', hidden: true }], files: [],
       truncated: false,
     })
     expect(listing.entries[0]?.hidden).toBe(true)

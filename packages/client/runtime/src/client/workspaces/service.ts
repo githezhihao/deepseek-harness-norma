@@ -226,6 +226,11 @@ export class WorkspaceRuntime implements IWorkspaces {
     return response.result.value
   }
 
+  /** List a project directory through the shared Host directory browser. */
+  async listFiles(path: string, signal?: AbortSignal): Promise<DirectoryListing> {
+    return this.listDirectory(path, signal)
+  }
+
   /**
    * Create one child directory through the Host's `browse` capability.
    * @param path - absolute existing parent directory.

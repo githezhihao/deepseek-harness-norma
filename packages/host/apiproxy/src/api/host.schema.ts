@@ -3,7 +3,7 @@
  */
 
 import { z } from 'zod'
-import type { DirectoryEntry } from './host.ts'
+import type { DirectoryEntry, FileEntry } from './host.ts'
 import type { RequestPayload, ResponseValue } from './rpc-map.ts'
 import type { Wire } from './rpc.schema.ts'
 
@@ -35,6 +35,14 @@ export const directoryEntrySchema = z.object({
   hidden: z.boolean(),
 }) satisfies z.ZodType<Wire<DirectoryEntry>>
 
+/** Project-explorer file row. */
+export const fileEntrySchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  hidden: z.boolean(),
+  size: z.number().int().nonnegative(),
+}) satisfies z.ZodType<Wire<FileEntry>>
+
 /** host.listDirectory request payload; an absent path lists the home directory. */
 export const hostListDirectoryRequestSchema = z.object({
   path: z.string().optional(),
@@ -46,6 +54,7 @@ export const hostListDirectoryValueSchema = z.object({
   home: z.string(),
   crumbs: z.array(directoryEntrySchema),
   entries: z.array(directoryEntrySchema),
+  files: z.array(fileEntrySchema).optional(),
   truncated: z.boolean(),
 }) satisfies z.ZodType<Wire<ResponseValue<'host.listDirectory'>>>
 

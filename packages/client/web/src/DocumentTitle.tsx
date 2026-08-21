@@ -8,7 +8,7 @@ export interface DocumentTitleProps {
 
 function hostProductTitle(): string {
   if (document.documentElement.dataset.dshHost === 'norma') return 'Norma Harness'
-  const bridge = Reflect.get(window, 'dshDesktop')
+  const bridge = Reflect.get(window, 'dshDesktop') as unknown
   if (typeof bridge === 'object' && bridge !== null && 'productName' in bridge) {
     const productName = Reflect.get(bridge, 'productName')
     if (typeof productName === 'string' && productName.trim() !== '') return productName

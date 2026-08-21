@@ -48,6 +48,12 @@ describe('resolveDirectoryPickerBackend', () => {
       ...attended, platform: 'linux', linuxChooser: true, env: { DISPLAY: '', WAYLAND_DISPLAY: '' },
     })).toBe('browse')
   })
+
+  it('honors a backend explicitly requested by the desktop host', () => {
+    expect(resolveDirectoryPickerBackend({ ...attended, env: { DSH_DIRECTORY_PICKER_BACKEND: 'browse' } })).toBe('browse')
+    expect(resolveDirectoryPickerBackend({ ...attended, env: { DSH_DIRECTORY_PICKER_BACKEND: 'native' } })).toBe('native')
+    expect(resolveDirectoryPickerBackend({ ...attended, env: { DSH_DIRECTORY_PICKER_BACKEND: 'unsupported' } })).toBe('native')
+  })
 })
 
 let probeRoot: string | undefined

@@ -137,6 +137,14 @@ export class TestWorkspaces implements IWorkspaces {
     }
   }
 
+  /** List files for the project explorer (recorded; defaults to the directory listing). */
+  async listFiles(path: string, signal?: AbortSignal): Promise<DirectoryListing> {
+    this.calls.push({ method: 'listFiles', args: [path, signal] })
+    const stub = this.stubs.get('listFiles')
+    if (stub !== undefined) return await (stub(path, signal) as Promise<DirectoryListing>)
+    return this.listDirectory(path, signal)
+  }
+
   /**
    * Browse child creation (recorded). The default joins parent and name.
    * @param path - absolute existing parent directory.

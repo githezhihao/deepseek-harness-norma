@@ -197,7 +197,7 @@ export function SidebarRoot({
 function desktopProductName(): string | undefined {
   if (typeof window === 'undefined') return undefined
   if (document.documentElement.dataset.dshHost === 'norma') return 'Norma Harness'
-  const bridge = Reflect.get(window, 'dshDesktop')
+  const bridge = Reflect.get(window, 'dshDesktop') as unknown
   if (typeof bridge !== 'object' || bridge === null || !('productName' in bridge)) return undefined
   const productName = Reflect.get(bridge, 'productName')
   return typeof productName === 'string' && productName.trim() !== '' ? productName : undefined

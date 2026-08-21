@@ -1,74 +1,52 @@
-# DeepSeek Harness
+# Norma Harness
 
 [English](README.md) | 中文
 
-DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
+> Norma Harness 是“小云”的专业强大模式：一个基于 DeepSeek Harness 的 macOS 桌面智能体工作台，把完整的编码 Agent、项目文件树、模型切换和本地会话放进独立 App 窗口。
 
-它采用**一切皆插件**的架构，并由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper)。
+Norma Harness 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 构建的 macOS 桌面发行版。它将现有 `dsh web` 运行时作为仅监听 loopback 的 sidecar 启动，并在隔离的 Electron 窗口中呈现 Harness Web 客户端。Desktop App 与 CLI、Web UI 和 TUI 共享 `~/.dsh` 中的会话、设置、凭据、provider、模型、Skill、MCP Server 和 agent preset。
 
-## 开发者预览
+## Norma 增加了什么
 
-DeepSeek Harness 目前处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
+- 使用 Norma Harness 名称和图标的 macOS Electron App，负责窗口状态和本地 sidecar 生命周期。
+- 侧栏项目文件树，支持目录按需加载和参考 VS Code 的彩色文件徽标。
+- 原生文件选择、在 Finder 中显示、系统通知、外部链接和受限的 preload IPC bridge。
+- 完整保留 DeepSeek Harness 的 Agent、会话、工具、模型、Skill、MCP、权限和插件架构。
+
+Desktop App 目前是面向 macOS 的源码开发版，尚未包含公开签名、公证、自动更新或跨平台安装包。
+
+<a id="run-from-source"></a>
 
 ## 运行
 
-### 通过 `npm` 运行
-
-安装 `Node.js`，然后运行：
+安装 Node.js `^22.19` 或 `>=24`、Corepack，以及仓库锁定的 pnpm 版本：
 
 ```sh
-npx @deepseek-ai/dsh web
+git clone https://github.com/githezhihao/deepseek-harness-norma.git
+cd deepseek-harness-norma
+corepack pnpm install
+corepack pnpm build
+corepack pnpm --filter @deepseek-ai/dsh-desktop dev
 ```
 
-该命令会启动 Web UI，默认地址为 `http://127.0.0.1:3080`。详见 [Web UI 指南](docs/user/guide/index.md)。
+需要独立 DevTools 窗口时，将 `dev` 换成 `dev:tools`。原有 Harness Web 入口仍可通过 `corepack pnpm dsh web` 启动。
 
-### 从源码运行
+## 凭据与隐私
 
-如需从仓库源码运行：
+本仓库不包含 API key 或用户配置。Norma 通过 DeepSeek Harness credentials service 和 `~/.dsh` 读取已有凭据及模型 provider；不要提交 `.env`、凭据、会话日志或导出的 provider 设置。sidecar 只绑定 `127.0.0.1`，Renderer 不能直接访问 Node.js 文件系统。
 
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
-```
+Desktop 进程目前默认将 `DSH_PERMISSION_MODE` 设置为 `danger-full-access`，这允许工具修改本机用户可访问的任意路径。不需要完整本地权限时，请在启动前显式设置更安全的模式。
 
-## 社区与支持
+## 项目状态
 
-- 欢迎通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。
-- 为你的插件仓库添加 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题，便于被发现。
-- 欢迎加入 DeepSeek Harness 企微群：扫码添加企微小助手并填写入群问卷，完成后小助手会邀请你入群。
+Norma 跟随快速迭代的 DeepSeek Harness 开发者预览版本，可能出现破坏兼容性的变更。Norma 修改与上游源码放在同一工程中，以便在保留 Desktop App 和 UI 定制的同时合并上游更新。
 
-<table>
-  <thead>
-    <tr>
-      <th align="center">企微小助手</th>
-      <th align="center">入群问卷</th>
-      <th align="center">微信公众号</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><img src="assets/community-wecom-assistant.png" alt="DeepSeek Harness 企微小助手二维码" width="180" height="180"></td>
-      <td align="center"><a href="https://trtgsjkv6r.feishu.cn/share/base/form/shrcnIt5twSVdLGD52KJBckGCgg"><img src="assets/community-wecom-survey.png" alt="DeepSeek Harness 入群问卷二维码" width="180" height="180"></a></td>
-      <td align="center"><img src="assets/community-wechat-official-account.png" alt="DeepSeek Harness 团队微信公众号二维码" width="180" height="180"></td>
-    </tr>
-  </tbody>
-</table>
-
-## 参与贡献
-
-参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+独立的项目文件树源码也已发布在 [githezhihao/norma-project-explorer](https://github.com/githezhihao/norma-project-explorer)。
 
 ## 开发
 
-请先阅读[开发指南](docs/development.md)与[架构文档](docs/architecture.md)。
+请阅读 [SPEC.html](SPEC.html)、[Desktop App README](apps/desktop/README.md)、上游[开发指南](docs/development.md)和[架构文档](docs/architecture.md)。Agent 遵循 [AGENTS.md](AGENTS.md)。
 
-面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
+## 上游与许可证
 
-## 许可证
-
-[MIT](LICENSE)
-
-第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+DeepSeek Harness 由 [DeepSeek AI](https://deepseek.com) 开发，并由 [Cordis](https://github.com/cordiverse/cordis) 驱动。Norma Harness 保留上游 [MIT 许可证](LICENSE)；第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

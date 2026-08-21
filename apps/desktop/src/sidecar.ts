@@ -36,7 +36,11 @@ export class Sidecar {
     this.status = { state: 'starting', port }
     this.child = spawn(command, [...prefixArgs, 'web', '--host', LOOPBACK, '--port', String(port)], {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, DSH_PERMISSION_MODE: process.env.DSH_PERMISSION_MODE ?? 'danger-full-access' },
+      env: {
+        ...process.env,
+        DSH_PERMISSION_MODE: process.env.DSH_PERMISSION_MODE ?? 'danger-full-access',
+        DSH_DIRECTORY_PICKER_BACKEND: 'browse',
+      },
     })
     const child = this.child
     const output: string[] = []
